@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DRIVER
+  PARENT
+}
+
+enum TripStatus {
+  ON_BUS
+  DROPPED
+  ABSENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  role         Role
+  name         String
+  phone        String?
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  driverBus  Bus?        @relation("BusDriver")
+  passengers Passenger[] @relation("ParentPassengers")
+
+  @@index([role])
+}
+
+model Bus {
+  id          String    @id @default(cuid())
+  label       String
+  plate       String    @unique
+  description String?
+  driverId    String?   @unique
+  driver      User?     @relation("BusDriver", fields: [driverId], references: [id])
+  lat         Float?
+  lng         Float?
+  lastSeen    DateTime?
+  isTracking  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  passengers Passenger[]
+  trips      Trip[]
+}
+
+model Passenger {
+  id          String   @id @default(cuid())
+  name        String
+  age         Int
+  imageUrl    String?
+  description String?
+  isOnBus     Boolean  @default(false)
+  parentId    String
+  parent      User     @relation("ParentPassengers", fields: [parentId], references: [id])
+  busId       String
+  bus         Bus      @relation(fields: [busId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  trips Trip[]
+
+  @@index([busId])
+  @@index([parentId])
+}
+
+model Trip {
+  id          String     @id @default(cuid())
+  passengerId String
+  busId       String
+  date        DateTime   @db.Date
+  pickupAt    DateTime?
+  pickupLat   Float?
+  pickupLng   Float?
+  dropAt      DateTime?
+  dropLat     Float?
+  dropLng     Float?
+  status      TripStatus @default(ABSENT)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  passenger Passenger @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  bus       Bus       @relation(fields: [busId], references: [id], onDelete: Cascade)
+
+  @@unique([passengerId, date])
+  @@index([busId, date])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String?
+  ip        String?
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}

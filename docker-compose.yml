@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bustrack-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bustrack
+      POSTGRES_PASSWORD: bustrack
+      POSTGRES_DB: bustrack
+    ports:
+      - "5432:5432"
+    volumes:
+      - bustrack_pgdata:/var/lib/postgresql/data
+volumes:
+  bustrack_pgdata:
